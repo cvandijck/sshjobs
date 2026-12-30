@@ -45,6 +45,13 @@ def build_parser() -> argparse.ArgumentParser:
         metavar='PATH',
         help='module or package that the script imports; repeat for more',
     )
+    script_options.add_argument(
+        '--args',
+        dest='script_args',
+        nargs=argparse.REMAINDER,
+        default=[],
+        help='arguments for the script: everything after --args, so put it last',
+    )
     job_options = argparse.ArgumentParser(add_help=False)
     job_options.add_argument('job', help='id of the job, as run, submit and jobs show it')
     out_options = argparse.ArgumentParser(add_help=False)
@@ -56,18 +63,15 @@ def build_parser() -> argparse.ArgumentParser:
         help='local folder for the results (default: %(default)s)',
     )
 
-    script_epilog = 'Arguments for the script itself go at the end, after --.'
     commands.add_parser(
         'run',
         parents=[host_options, script_options, out_options],
         help='run a script, show its log and copy its results back',
-        epilog=script_epilog,
     )
     commands.add_parser(
         'submit',
         parents=[host_options, script_options],
         help='start a script, print its job id and return',
-        epilog=script_epilog,
     )
     commands.add_parser('jobs', parents=[host_options], help='list the jobs and their status')
     commands.add_parser('log', parents=[host_options, job_options], help='print the log of a job')
@@ -114,14 +118,16 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def run_command(args: argparse.Namespace, script_args: Sequence[str]) -> None:
+def run_command(args: argparse.Namespace) -> None:
     host = Host(args.host, root=args.root)
     match args.command:
         case 'run':
-            host.run(args.script, *script_args, inputs=args.inputs, code=args.code, out=args.out)
+            host.run(
+                args.script, *args.script_args, inputs=args.inputs, code=args.code, out=args.out
+            )
             print_results_folder(args.out)
         case 'submit':
-            job = host.submit(args.script, *script_args, inputs=args.inputs, code=args.code)
+            job = host.submit(args.script, *args.script_args, inputs=args.inputs, code=args.code)
             print(job.id)
         case 'jobs':
             for job_id, status in host.job_statuses().items():
@@ -161,14 +167,7 @@ def print_results_folder(out: Path) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    argv = list(sys.argv[1:] if argv is None else argv)
-    # Split by hand, so that the script gets everything after -- untouched, options included.
-    split = argv.index('--') if '--' in argv else len(argv)
-    script_args = argv[split + 1 :]
-    parser = build_parser()
-    args = parser.parse_args(argv[:split])
-    if script_args and args.command not in ('run', 'submit'):
-        parser.error(f'{args.command} takes no arguments after --')
+    args = build_parser().parse_args(argv)
 
     # A log may hold characters that a Windows terminal or file cannot show.
     for stream in (sys.stdout, sys.stderr):
@@ -176,7 +175,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             stream.reconfigure(errors='replace')
 
     try:
-        run_command(args=args, script_args=script_args)
+        run_command(args)
     except JobFailed as error:
         # Its log is on screen already.
         print(f'sshjobs: {error.job.id} {error.status}', file=sys.stderr)

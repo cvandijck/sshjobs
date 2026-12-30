@@ -11,10 +11,10 @@ from sshjobs.__main__ import main
 pytestmark = pytest.mark.usefixtures('host')
 
 
-def test_run_passes_everything_after_the_dashes_to_the_script(capsys):
+def test_run_passes_everything_after_args_to_the_script(capsys):
     script = write_script('import sys\nprint(sys.argv[1:])\nopen("out/a.txt", "w").write("done")')
 
-    assert main(['run', 'my-host', str(script), '--out', 'res', '--', '--out', 'x y']) == 0
+    assert main(['run', 'my-host', str(script), '--out', 'res', '--args', '--out', 'x y']) == 0
 
     captured = capsys.readouterr()
     assert captured.out == "['--out', 'x y']\n"

@@ -81,10 +81,10 @@ Image.fromarray(np.uint8(image > threshold) * 255).save('out/mask.png')
 ```
 
 ```console
-sshjobs run my-mac jobs/threshold.py --input photo.png --out results/mask -- 128
+sshjobs run my-mac jobs/threshold.py --input photo.png --out results/mask --args 128
 ```
 
-Everything after `--` goes to the script. In Python:
+Everything after `--args` goes to the script, so put it last. In Python:
 
 ```python
 host.run('jobs/threshold.py', 128, inputs=['photo.png'], out='results/mask')
