@@ -141,4 +141,4 @@ For cloud sessions, turn on `way-of-working`, `general` and `mattpocock-skills` 
 
 ## License
 
-BSD 3-Clause; see [LICENSE](LICENSE).
+Copyright 2026 Christophe Van Dijck. Apache License 2.0; see [LICENSE](LICENSE). You may use, change and share sshjobs, also commercially. When you pass it on, or something made from it, include the license and the credit in [NOTICE](NOTICE), and say which files you changed.
