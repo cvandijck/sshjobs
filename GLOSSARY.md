@@ -27,3 +27,7 @@ _Avoid_: upload
 **Fetch**:
 Copying what a job wrote to `out/` back to this computer.
 _Avoid_: download
+
+**Pull**:
+Copying a file or folder in `data/` on the host back to this computer. Results of a job are fetched, not pulled.
+_Avoid_: download

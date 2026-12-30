@@ -146,7 +146,7 @@ def test_interrupted_wait_leaves_the_job_running_and_says_so(host, monkeypatch, 
         with pytest.raises(KeyboardInterrupt):
             job.wait()
 
-    assert f'{job.id} goes on' in capsys.readouterr().err
+    assert f'{job.id} keeps running' in capsys.readouterr().err
     assert job.status() == 'running'
     job.cancel()
 

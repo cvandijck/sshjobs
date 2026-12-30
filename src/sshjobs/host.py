@@ -353,7 +353,7 @@ class Job:
             return self._follow(show_log=show_log, every=every)
         except KeyboardInterrupt:
             print(
-                f'\n[sshjobs] stopped waiting; {self.id} goes on on {self.host.name}. '
+                f'\n[sshjobs] stopped waiting; {self.id} keeps running on {self.host.name}. '
                 'Pick it up again with wait, or stop it with cancel.',
                 file=sys.stderr,
             )
