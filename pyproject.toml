@@ -32,6 +32,9 @@ dev = [
     'ty==1.5.0', # exact pin: a new ty release can report new errors
 ]
 
+[project.scripts]
+'sshjobs' = 'sshjobs.__main__:main'
+
 [project.urls]
 Homepage = 'https://github.com/cvandijck/sshjobs'
 Documentation = 'https://github.com/cvandijck/sshjobs#readme'

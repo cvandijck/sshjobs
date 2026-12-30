@@ -9,6 +9,12 @@
 
 Run a Python script on another computer in your network, such as a Mac with a large GPU, and get the results back as files. It uses SSH, so no server has to be kept running there. That computer, the *host*, can run macOS or Linux; you can work from Windows, macOS or Linux.
 
+```console
+sshjobs run my-mac jobs/check.py --input numbers.csv --out results
+```
+
+Or from Python:
+
 ```python
 from sshjobs import Host
 
@@ -45,12 +51,12 @@ On Windows, use PowerShell for these commands, not Command Prompt.
        User you
    ```
 
-4. Add sshjobs to your project: `uv add sshjobs` (or `pip install sshjobs`). It needs Python 3.12 or later and nothing else.
+4. Install the `sshjobs` command with `uv tool install sshjobs`, or add sshjobs to a project with `uv add sshjobs` (or `pip install sshjobs`) and run the command there with `uv run sshjobs`. It needs Python 3.12 or later and nothing else.
 
 **Check it** from a clone of this repository:
 
 ```console
-uv run --no-dev python -c "from sshjobs import Host; Host('my-mac').run('jobs/check.py', inputs=['README.md'])"
+sshjobs run my-mac jobs/check.py --input README.md
 ```
 
 The first run downloads PyTorch, so it takes longer. The report should say `device: mps` on a Mac or `device: cuda` with an NVIDIA GPU, which means that the job used the GPU.
@@ -74,6 +80,12 @@ image = np.asarray(Image.open('in/photo.png').convert('L'))
 Image.fromarray(np.uint8(image > threshold) * 255).save('out/mask.png')
 ```
 
+```console
+sshjobs run my-mac jobs/threshold.py --input photo.png --out results/mask --args 128
+```
+
+Everything after `--args` goes to the script, so put it last. In Python:
+
 ```python
 host.run('jobs/threshold.py', 128, inputs=['photo.png'], out='results/mask')
 ```
@@ -88,27 +100,41 @@ Every job starts in its own folder with three folders in it:
 
 The script does not import sshjobs, so you can also run it by hand in any folder laid out this way.
 
-## Long jobs and large data
+If a script imports your own modules, pass them with `--code helpers.py`, or `code=['helpers.py']` in Python.
 
-```python
-host.push('datasets/photos')  # send once; jobs read data/photos
+## Long jobs
 
-job = host.submit('jobs/train.py')  # returns at once
-print(job.id)  # you can now close your laptop
+`run` shows the job's id when it starts. Pressing Ctrl+C, or closing your laptop, stops only the waiting: the job goes on.
 
-job = host.job('20260102-170000-train-1a2b')  # later, from any script
-job.status()  # running, done, failed, cancelled or lost
-job.log()
-job.wait()  # raises JobFailed, with the log, if it failed
-job.fetch('results')
-job.delete()  # removes its inputs and results from the host
-```
+| Command | Python | What it does |
+|---|---|---|
+| `sshjobs submit my-mac jobs/train.py` | `job = host.submit('jobs/train.py')` | Starts a job and returns at once, with its id |
+| `sshjobs jobs my-mac` | `host.job_statuses()` | Lists the jobs: running, done, failed, cancelled or lost |
+| | `job = host.job(id)` | Picks up a job by its id, from any script |
+| `sshjobs log my-mac <id>` | `job.log()` | Shows what it has printed so far |
+| `sshjobs wait my-mac <id> --out results` | `job.wait()`, `job.fetch('results')` | Follows it until it ends, then copies its results back |
+| `sshjobs fetch my-mac <id> --out results` | `job.fetch('results')` | Copies its results back |
+| `sshjobs cancel my-mac <id>` | `job.cancel()` | Stops it |
+| `sshjobs delete my-mac <id>` | `job.delete()` | Removes its inputs and results from the host |
 
-`job.cancel()` stops a job, and `host.jobs()` lists the ones stored on the host. If a script imports your own modules, pass them with `code=['helpers.py']`.
+In Python, `wait` and `run` raise `JobFailed`, with the end of the log, when the job fails. The commands exit with code 1.
+
+## Large data
+
+Send large data once, and every job finds it in `data/`:
+
+| Command | Python | What it does |
+|---|---|---|
+| `sshjobs push my-mac datasets/photos` | `host.push('datasets/photos')` | Copies a file or folder to `data/photos` |
+| `sshjobs data my-mac` | `host.data()` | Lists what is in `data/`, with sizes |
+| `sshjobs pull my-mac photos` | `host.pull('photos')` | Copies it back into this folder, or into `--dest` |
+| `sshjobs delete-data my-mac photos` | `host.delete_data('photos')` | Removes it from the host |
+
+`pull` and `delete-data` also take a path inside a folder, such as `photos/first.png`. `push` and `pull` replace something that is already there only with `--overwrite`, or `overwrite=True`.
 
 ## Good to know
 
-- Everything is kept in `~/sshjobs` on the host until you delete it, including the files you send. `Host('my-mac', root='other-folder')` uses another folder in your home folder there.
+- Everything is kept in `~/sshjobs` on the host until you delete it, including the files you send. `--root other-folder`, or `Host('my-mac', root='other-folder')`, uses another folder in your home folder there.
 - Files go straight to the host over SSH and pass through no other service.
 - Jobs start immediately, so two jobs submitted together share the memory and the GPU. Use `run` or `wait` to do them one after another.
 - The host has to be awake to receive a job. A Mac then stays awake while the job runs; turn off automatic sleep if you want to reach it at any time.

@@ -17,6 +17,8 @@ All paths are under `src/sshjobs/` unless noted.
 |---|---|
 | Version, from git tags through setuptools-scm (`_version.py` is generated) | `__init__.py` |
 | Starting jobs, sending files and following jobs over SSH (`Host`, `Job`), and the errors they raise | `host.py` |
+| The `sshjobs` command: its arguments, output and exit codes | `__main__.py` |
+| Showing how far a transfer is, and sizes in words | `progress.py` |
 | The script that checks a new setup | `jobs/check.py` (repository root) |
 | Release notes from `CHANGELOG.md`, the release gate | `scripts/changelog_section.py` |
 

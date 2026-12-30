@@ -1,5 +1,5 @@
 # CI for pull requests and pushes to main: pre-commit, pytest and the wheel build on the minimal
-# Python version. PRs skip slow tests; main runs them too.
+# Python version, and pytest on macOS and Windows. PRs skip slow tests; main runs them too.
 
 name: CI
 
@@ -21,6 +21,29 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The computer you work from can run Windows, and the host macOS, with its older bash and BSD tools.
+  other-systems:
+    name: tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # setuptools-scm needs the tags
+
+      - name: Install uv and Python ${{ env.PYTHON_VERSION }}
+        uses: astral-sh/setup-uv@v10.4.2 # no moving major tag after v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+
+      - name: Tests (including slow)
+        run: uv run pytest tests -m ""
+
   checks:
     # Stable job name: the main ruleset requires this check.
     name: checks
