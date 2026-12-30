@@ -1,28 +1,13 @@
 """Jobs run through a stand-in for `ssh` that runs each command on this computer."""
 
-import os
-import sys
 import time
 from pathlib import Path
 
 import pytest
 
-from sshjobs import Host, HostError, JobFailed
+from tests.utils import write_script
 
-# Like sshd, hands the command to a shell in the home folder of the host.
-SSH_STAND_IN = """\
-#!/bin/bash
-while [ "$1" = -o ]; do shift 2; done
-if [ "$1" = unreachable ]; then echo "no route to host" >&2; exit 255; fi
-shift
-cd "$HOME" && exec sh -c "$*"
-"""
-
-UV_STAND_IN = """\
-#!/bin/bash
-shift 2
-exec {python} "$@"
-"""
+from sshjobs import AccessError, Host, HostError, JobFailed
 
 COPY_SCRIPT = """
 import sys
@@ -31,31 +16,6 @@ print('copying')
 text = Path('in/greeting.txt').read_text()
 Path('out/copy.txt').write_text(text + sys.argv[1])
 """
-
-
-def write_program(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
-    path.chmod(0o755)
-
-
-def write_script(text: str) -> Path:
-    path = Path('script.py')
-    path.write_text(text)
-    return path
-
-
-@pytest.fixture
-def host(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Host:
-    home = tmp_path / 'home'
-    write_program(path=tmp_path / 'bin' / 'ssh', text=SSH_STAND_IN)
-    write_program(
-        path=home / '.local' / 'bin' / 'uv', text=UV_STAND_IN.format(python=sys.executable)
-    )
-    monkeypatch.setenv('PATH', f'{tmp_path / "bin"}{os.pathsep}{os.environ["PATH"]}')
-    monkeypatch.setenv('HOME', str(home))
-    monkeypatch.chdir(tmp_path)
-    return Host('my-host')
 
 
 def test_run_sends_inputs_and_arguments_and_fetches_results(host, capsys):
@@ -112,12 +72,87 @@ def test_cancel_stops_a_job_picked_up_by_its_id(host):
     job.cancel()
 
     assert job.status() == 'cancelled'
+    assert host.job_statuses() == {job.id: 'cancelled'}
     job.delete()
     assert host.jobs() == []
 
 
+def test_pull_copies_data_back_and_replaces_only_on_request(host):
+    Path('numbers').mkdir()
+    Path('numbers/a b.txt').write_text('new')
+    host.push('numbers')
+    Path('back/numbers').mkdir(parents=True)
+    Path('back/numbers/old.txt').write_text('old')
+
+    with pytest.raises(FileExistsError):
+        host.pull('numbers', dest='back')
+    folder = host.pull('data/numbers', dest='back', overwrite=True)
+    file = host.pull('numbers/a b.txt')
+
+    assert [path.name for path in folder.iterdir()] == ['a b.txt']
+    assert file.read_text() == 'new'
+    assert [path.name for path in Path('back').iterdir()] == ['numbers']
+
+
+def test_data_lists_what_is_there_until_it_is_deleted(host):
+    assert host.data() == []
+    for name in ('b.txt', 'a.txt'):
+        Path(name).write_text('x')
+        host.push(name)
+    assert [entry.name for entry in host.data()] == ['a.txt', 'b.txt']
+
+    host.delete_data('a.txt')
+
+    assert [entry.name for entry in host.data()] == ['b.txt']
+    with pytest.raises(HostError, match='there is no data/a.txt'):
+        host.delete_data('a.txt')
+    with pytest.raises(HostError, match='there is no data/a.txt'):
+        host.pull('a.txt', dest='back')
+
+
+@pytest.mark.parametrize('name', ['', '.', '..', 'a/../..', '/etc', 'data/..'])
+def test_names_outside_data_are_refused(host, name):
+    with pytest.raises(ValueError, match='not the name'):
+        host.delete_data(name)
+
+
+def test_missing_uv_is_named_before_the_job_starts(host, host_uv):
+    host_uv.unlink()
+
+    with pytest.raises(HostError, match='uv is not installed'):
+        host.submit(write_script(''))
+
+    assert host.jobs() == []
+
+
+def test_wait_retries_a_lost_connection_but_not_a_refused_one(host, monkeypatch, capsys):
+    monkeypatch.setattr('sshjobs.host.time.sleep', lambda seconds: setattr(lost, 'name', 'refused'))
+    lost = Host('unreachable')
+
+    with pytest.raises(AccessError, match='Permission denied'):
+        lost.job('job').wait()
+
+    assert capsys.readouterr().err.count('trying again') == 1
+
+
+def test_interrupted_wait_leaves_the_job_running_and_says_so(host, monkeypatch, capsys):
+    job = host.submit(write_script('import time\ntime.sleep(60)'))
+
+    def interrupt(seconds: float) -> None:
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr('sshjobs.host.time.sleep', interrupt)
+        with pytest.raises(KeyboardInterrupt):
+            job.wait()
+
+    assert f'{job.id} goes on' in capsys.readouterr().err
+    assert job.status() == 'running'
+    job.cancel()
+
+
 def test_unreachable_host_and_unknown_job_raise_different_errors(host):
-    with pytest.raises(ConnectionError, match='no route to host'):
+    with pytest.raises(ConnectionError, match='No route to host'):
         Host('unreachable').jobs()
     with pytest.raises(HostError):
         host.job('missing').status()
