@@ -13,8 +13,6 @@ links at the end of the file.
 ## [Unreleased]
 ### Added
 <!-- new features. -->
-- `Host` runs Python scripts on another computer over SSH: `run` waits and copies the results back, `submit` returns at once, and `push` keeps large data there for later jobs.
-- `Job` follows a job that was started earlier: its status and log, and `wait`, `fetch`, `cancel` and `delete`.
 
 ### Changed
 <!-- for changes in existing functionality -->
@@ -31,4 +29,10 @@ links at the end of the file.
 ### Security
 <!-- vulnerabilities -->
 
-[Unreleased]: https://github.com/cvandijck/sshjobs/commits/main
+## [0.1.0] - 2026-12-30
+### Added
+- `Host` runs Python scripts on another computer over SSH: `run` waits and copies the results back, `submit` returns at once, and `push` keeps large data there for later jobs.
+- `Job` follows a job that was started earlier: its status and log, and `wait`, `fetch`, `cancel` and `delete`.
+
+[Unreleased]: https://github.com/cvandijck/sshjobs/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/cvandijck/sshjobs/releases/tag/v0.1.0
