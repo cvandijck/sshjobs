@@ -56,6 +56,7 @@ What the workflow does, in order; a failing step stops everything after it:
 | `changelog` | Fails unless the tag points at a commit on `main` and `CHANGELOG.md` has a non-empty `## [X.Y.Z]` section (`scripts/changelog_section.py`). Runs before anything is built. |
 | `checks` | Pre-commit and the full test suite, slow tests included. |
 | `build` | The wheel and the sdist, built once from the tag. |
+| `publish-pypi` | Uploads the wheel and the sdist to PyPI with trusted publishing, in the `pypi` environment. |
 | `github-release` | A GitHub release named "sshjobs X.Y.Z" with the CHANGELOG section as notes and the wheel and sdist attached; a prerelease for `-rc` tags. |
 
 ## One-time setup on GitHub
@@ -63,3 +64,4 @@ What the workflow does, in order; a failing step stops everything after it:
 - **Ruleset on `main`**: require a pull request and the `checks` status check (from the CI workflow), and block force pushes.
 - **Labels** used by `docs/agents/issue-tracker.md`: `bug`, `enhancement`, `chore`, `documentation`, `needs-refinement`, `ready`, `blocked`, `priority:high`, `priority:medium`, `priority:low`, `on-hold`, `wayfinder:map`.
 - **Tag protection** (optional): a ruleset on `v*` tags so only maintainers can push them, since a tag releases.
+- **PyPI trusted publisher**: on PyPI, add a (pending) trusted publisher for this repository, workflow `release.yaml`, environment `pypi`. Create the `pypi` environment under Settings → Environments, optionally limited to `v*` tags.

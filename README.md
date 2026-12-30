@@ -45,7 +45,7 @@ On Windows, use PowerShell for these commands, not Command Prompt.
        User you
    ```
 
-4. Add sshjobs to your project: `uv add git+https://github.com/cvandijck/sshjobs` (or `pip install git+https://github.com/cvandijck/sshjobs`). It needs Python 3.12 or later and nothing else.
+4. Add sshjobs to your project: `uv add sshjobs` (or `pip install sshjobs`). It needs Python 3.12 or later and nothing else.
 
 **Check it** from a clone of this repository:
 
@@ -125,10 +125,10 @@ make pre-commit
 make help      # every task
 ```
 
-- How code is written: [CODING_STANDARDS.md](CODING_STANDARDS.md)
-- How issues, branches, commits and pull requests work, for people and agents: [AGENTS.md](AGENTS.md)
-- Versions and releases: [docs/releasing.md](docs/releasing.md)
-- Domain terms and decisions: [GLOSSARY.md](GLOSSARY.md), [docs/adr/](docs/adr/)
+- How code is written: [CODING_STANDARDS.md](https://github.com/cvandijck/sshjobs/blob/main/CODING_STANDARDS.md)
+- How issues, branches, commits and pull requests work, for people and agents: [AGENTS.md](https://github.com/cvandijck/sshjobs/blob/main/AGENTS.md)
+- Versions and releases: [docs/releasing.md](https://github.com/cvandijck/sshjobs/blob/main/docs/releasing.md)
+- Domain terms and decisions: [GLOSSARY.md](https://github.com/cvandijck/sshjobs/blob/main/GLOSSARY.md), [docs/adr/](https://github.com/cvandijck/sshjobs/tree/main/docs/adr/)
 
 The agent workflow uses the [`way-of-working`](https://github.com/cvandijck/agent-skills) Claude Code plugin. Install it once per computer; it brings the `mattpocock-skills` plugin along:
 
@@ -141,4 +141,4 @@ For cloud sessions, turn on `way-of-working`, `general` and `mattpocock-skills` 
 
 ## License
 
-Copyright 2026 Christophe Van Dijck. Apache License 2.0; see [LICENSE](LICENSE). You may use, change and share sshjobs, also commercially. When you pass it on, or something made from it, include the license and the credit in [NOTICE](NOTICE), and say which files you changed.
+Copyright 2026 Christophe Van Dijck. Apache License 2.0; see [LICENSE](https://github.com/cvandijck/sshjobs/blob/main/LICENSE). You may use, change and share sshjobs, also commercially. When you pass it on, or something made from it, include the license and the credit in [NOTICE](https://github.com/cvandijck/sshjobs/blob/main/NOTICE), and say which files you changed.
