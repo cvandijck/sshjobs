@@ -12,8 +12,8 @@ description = 'Run Python scripts on another computer over SSH'
 readme = { file = 'README.md', content-type = 'text/markdown' }
 requires-python = '>=3.12'
 keywords = ['ssh', 'uv', 'remote', 'jobs']
-license = 'BSD-3-Clause'
-license-files = ['LICENSE']
+license = 'Apache-2.0'
+license-files = ['LICENSE', 'NOTICE']
 classifiers = [
     'Development Status :: 3 - Alpha',
     'Intended Audience :: Developers',
