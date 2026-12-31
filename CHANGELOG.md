@@ -29,6 +29,10 @@ links at the end of the file.
 ### Security
 <!-- vulnerabilities -->
 
+## [0.3.0] - 2026-12-31
+### Added
+- `sshjobs data --tree` also lists what is in the folders in `data/`, and `--tree 2` stops after two levels. In Python, `Host.data` takes a `depth`.
+
 ## [0.2.0] - 2026-12-31
 ### Added
 - The `sshjobs` command: `run`, `submit`, `jobs`, `log`, `wait`, `fetch`, `cancel` and `delete` for jobs, and `push`, `data`, `pull` and `delete-data` for the files in `data/`.
@@ -51,6 +55,7 @@ links at the end of the file.
 - `Host` runs Python scripts on another computer over SSH: `run` waits and copies the results back, `submit` returns at once, and `push` keeps large data there for later jobs.
 - `Job` follows a job that was started earlier: its status and log, and `wait`, `fetch`, `cancel` and `delete`.
 
-[Unreleased]: https://github.com/cvandijck/sshjobs/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/cvandijck/sshjobs/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/cvandijck/sshjobs/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/cvandijck/sshjobs/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/cvandijck/sshjobs/releases/tag/v0.1.0
