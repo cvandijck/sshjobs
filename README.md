@@ -127,6 +127,7 @@ Send large data once, and every job finds it in `data/`:
 |---|---|---|
 | `sshjobs push my-mac datasets/photos` | `host.push('datasets/photos')` | Copies a file or folder to `data/photos` |
 | `sshjobs data my-mac` | `host.data()` | Lists what is in `data/`, with sizes |
+| `sshjobs data my-mac --tree 2` | `host.data(depth=2)` | Also lists what is in the folders, two levels deep. `--tree` alone, or `depth=None`, lists everything |
 | `sshjobs pull my-mac photos` | `host.pull('photos')` | Copies it back into this folder, or into `--dest` |
 | `sshjobs delete-data my-mac photos` | `host.delete_data('photos')` | Removes it from the host |
 

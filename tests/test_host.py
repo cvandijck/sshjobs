@@ -110,6 +110,20 @@ def test_data_lists_what_is_there_until_it_is_deleted(host):
         host.pull('a.txt', dest='back')
 
 
+def test_data_lists_folders_to_the_given_depth_before_their_contents(host):
+    Path('b/c d').mkdir(parents=True)
+    Path('b/c d/deep.txt').write_text('x')
+    Path('b/a.txt').write_text('x')
+    Path('b.txt').write_text('x')
+    host.push('b')
+    host.push('b.txt')
+
+    two_levels = ['b', 'b/a.txt', 'b/c d', 'b.txt']
+    assert [entry.name for entry in host.data(depth=2)] == two_levels
+    all_levels = ['b', 'b/a.txt', 'b/c d', 'b/c d/deep.txt', 'b.txt']
+    assert [entry.name for entry in host.data(depth=None)] == all_levels
+
+
 @pytest.mark.parametrize('name', ['', '.', '..', 'a/../..', '/etc', 'data/..'])
 def test_names_outside_data_are_refused(host, name):
     with pytest.raises(ValueError, match='not the name'):

@@ -61,6 +61,22 @@ def test_data_commands_push_list_pull_and_delete(capsys):
     assert capsys.readouterr().out == ''
 
 
+def test_data_tree_indents_what_is_in_a_folder(capsys):
+    Path('photos/raw').mkdir(parents=True)
+    Path('photos/raw/a.png').write_text('1')
+    main(['push', 'my-host', 'photos'])
+    capsys.readouterr()
+
+    def read_names(*options: str) -> list[str]:
+        assert main(['data', 'my-host', *options]) == 0
+        # The size takes the first eight characters, and two spaces follow it.
+        return [line[10:] for line in capsys.readouterr().out.splitlines()]
+
+    assert read_names() == ['photos']
+    assert read_names('--tree', '2') == ['photos', '    raw']
+    assert read_names('--tree') == ['photos', '    raw', '        a.png']
+
+
 def test_errors_are_one_line_without_a_traceback(capsys):
     assert main(['run', 'my-host', 'missing.py']) == 1
     assert capsys.readouterr().err == 'sshjobs: there is no missing.py\n'

@@ -93,7 +93,10 @@ class JobFailed(RuntimeError):
 
 @dataclass
 class DataEntry:
-    """A file or folder in data/ on the host, with the bytes it takes up there."""
+    """A file or folder in data/ on the host, with the bytes it takes up there.
+
+    The name of an entry inside a folder starts with that folder, such as 'photos/first.png'.
+    """
 
     name: str
     size: int
@@ -211,15 +214,27 @@ class Host:
             (Path(temp) / target.name).replace(target)
         return target
 
-    def data(self) -> list[DataEntry]:
-        """What push and the jobs left in data/ on the host, by name."""
-        output = self._run_command("""
+    def data(self, depth: int | None = 1) -> list[DataEntry]:
+        """What push and the jobs left in data/ on the host, by name.
+
+        `depth` is how many levels to list, 1 for only data/ itself and None for all of them.
+        Each folder comes right before what is in it.
+        """
+        if depth is not None and depth < 1:
+            raise ValueError(f'depth should be 1 or more, not {depth}')
+        # The du of macOS takes no depth together with -a, so awk leaves out what is deeper.
+        is_shown = '1' if depth is None else f'NF <= {depth + 1}'
+        output = self._run_command(f"""
+            set -o pipefail
             mkdir -p data
             cd data
-            if [ -n "$(ls)" ]; then du -sk ./*; fi
+            if [ -n "$(ls)" ]; then du -ak ./* | awk -F/ '{is_shown}'; fi
         """)
         rows = [line.split('\t', 1) for line in output.decode(errors='replace').splitlines()]
-        return [DataEntry(name=path.removeprefix('./'), size=1024 * int(kb)) for kb, path in rows]
+        entries = [
+            DataEntry(name=path.removeprefix('./'), size=1024 * int(kb)) for kb, path in rows
+        ]
+        return sorted(entries, key=lambda entry: entry.name.split('/'))
 
     def delete_data(self, name: str) -> None:
         """Remove a file or folder in data/ from the host."""

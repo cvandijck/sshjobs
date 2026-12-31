@@ -92,7 +92,16 @@ def build_parser() -> argparse.ArgumentParser:
         help='remove a job from the host, with its inputs and results',
     )
 
-    commands.add_parser('data', parents=[host_options], help='list what is in data/')
+    data = commands.add_parser('data', parents=[host_options], help='list what is in data/')
+    data.add_argument(
+        '--tree',
+        nargs='?',
+        type=int,
+        const=None,
+        default=1,
+        metavar='DEPTH',
+        help='also list what is in the folders, DEPTH levels deep (default: all levels)',
+    )
     push = commands.add_parser(
         'push', parents=[host_options], help='copy a file or folder to data/, for all jobs'
     )
@@ -133,8 +142,9 @@ def run_command(args: argparse.Namespace) -> None:
             for job_id, status in host.job_statuses().items():
                 print(f'{status:<9}  {job_id}')
         case 'data':
-            for entry in host.data():
-                print(f'{format_size(entry.size):>8}  {entry.name}')
+            for entry in host.data(depth=args.tree):
+                *folders, name = entry.name.split('/')
+                print(f'{format_size(entry.size):>8}  {"    " * len(folders)}{name}')
         case 'push':
             print(host.push(args.path, name=args.name, overwrite=args.overwrite))
         case 'pull':
